@@ -1,0 +1,83 @@
+export type SoundEffect = 'flip' | 'slap' | 'gesture' | 'penalty' | 'start' | 'win' | 'enable';
+
+// Áudio sintetizado localmente, sem downloads ou acesso ao microfone.
+export class GameAudio {
+  private context: AudioContext | null = null;
+  private master: GainNode | null = null;
+  private enabled = true;
+
+  setEnabled(enabled: boolean) {
+    this.enabled = enabled;
+    if (this.context && this.master) {
+      this.master.gain.setValueAtTime(enabled ? 0.4 : 0, this.context.currentTime);
+    }
+  }
+
+  async unlock() {
+    if (!this.enabled) return;
+    try {
+      if (!this.context) {
+        this.context = new AudioContext();
+        this.master = this.context.createGain();
+        this.master.gain.value = 0.4;
+        this.master.connect(this.context.destination);
+      }
+      if (this.context.state === 'suspended') await this.context.resume();
+    } catch { /* A indisponibilidade do áudio não deve interromper a partida. */ }
+  }
+
+  play(effect: SoundEffect) {
+    const ctx = this.context;
+    const master = this.master;
+    if (!this.enabled || !ctx || !master || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    const tone = (frequency: number, duration: number, offset = 0, end = frequency, type: OscillatorType = 'sine') => {
+      const source = ctx.createOscillator();
+      const gain = ctx.createGain();
+      source.type = type;
+      source.frequency.setValueAtTime(frequency, now + offset);
+      source.frequency.exponentialRampToValueAtTime(end, now + offset + duration);
+      gain.gain.setValueAtTime(0.001, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.3, now + offset + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + duration);
+      source.connect(gain);
+      gain.connect(master);
+      source.onended = () => { source.disconnect(); gain.disconnect(); };
+      source.start(now + offset);
+      source.stop(now + offset + duration);
+    };
+    const noise = (duration: number, cutoff: number, level: number) => {
+      const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duration), ctx.sampleRate);
+      const samples = buffer.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = cutoff;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(level, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      source.connect(filter); filter.connect(gain); gain.connect(master);
+      source.onended = () => { source.disconnect(); filter.disconnect(); gain.disconnect(); };
+      source.start(now); source.stop(now + duration);
+    };
+    try {
+      switch (effect) {
+        case 'flip': noise(0.09, 4200, 0.35); tone(560, 0.065, 0, 340); break;
+        case 'slap': noise(0.14, 2400, 0.8); tone(170, 0.12, 0, 55, 'triangle'); break;
+        case 'gesture': tone(650, 0.065, 0, 800); break;
+        case 'penalty': tone(280, 0.18, 0, 170, 'triangle'); tone(170, 0.22, 0.16, 90, 'triangle'); break;
+        case 'start': [330, 440, 660].forEach((f, i) => tone(f, 0.18, i * 0.12)); break;
+        case 'win': [523, 659, 784, 1047].forEach((f, i) => tone(f, i === 3 ? 0.5 : 0.22, i * 0.13)); break;
+        case 'enable': tone(660, 0.12); tone(880, 0.15, 0.09); break;
+      }
+    } catch { /* Ignora dispositivos de áudio indisponíveis. */ }
+  }
+
+  close() {
+    void this.context?.close().catch(() => {});
+    this.context = null;
+    this.master = null;
+  }
+}
