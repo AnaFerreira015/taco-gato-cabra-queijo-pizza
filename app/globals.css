@@ -54,3 +54,8 @@ button[aria-disabled="true"]:active{transform:none}
 .mini-fan{max-width:100%;overflow:clip;padding-block:24px;margin-block:0 18px}.room-code{min-width:0;max-width:100%;flex-wrap:wrap}.room-code>span{min-width:0;overflow-wrap:anywhere}.room-code strong{overflow-wrap:anywhere}
 @media(max-width:400px){.mini-fan{display:none}.lobby-table{min-height:0;padding-block:28px}}
 .center-card .playing-card{width:min(100%,240px);height:auto;min-height:205px;padding:44px 16px}.center-card .playing-card strong{max-width:100%;overflow-wrap:anywhere;text-align:center}.center-card .card-art{height:auto;min-height:100px}.center-card .card-art>span{max-width:100%;font-size:4.5rem}.center-card .corner{max-width:calc(100% - 34px);overflow-wrap:anywhere}.card-back{width:min(100%,240px);height:auto;min-height:205px;padding:24px 16px}.card-back span{max-width:100%;overflow-wrap:anywhere}
+
+.card-mark{display:inline-block;width:1em;height:1em;vertical-align:-.12em;flex-shrink:0}
+.card-back .card-mark rect{fill:var(--green)}
+footer a{color:var(--green);text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:1px}
+footer a:hover{text-decoration-thickness:2px}

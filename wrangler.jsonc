@@ -1,17 +1,23 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "taco-gato-cabra-queijo-pizza",
-  "main": "worker/index.ts",
-  "compatibility_date": "2026-05-15",
-  "compatibility_flags": [
-    "nodejs_compat"
-  ],
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "taco-gato-cabra-queijo-pizza",
-      "database_id": "00000000-0000-4000-8000-000000000000",
-      "migrations_dir": "drizzle"
-    }
-  ]
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "taco-gato-cabra-queijo-pizza",
+	"main": "worker/index.ts",
+	"compatibility_date": "2026-05-15",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "taco-gato-cabra-queijo-pizza",
+			"database_id": "dedc15bf-7dc9-411e-9dab-14aa46f6e5c9",
+			"migrations_dir": "drizzle"
+		},
+		{
+			"binding": "taco_gato_cabra_queijo_pizza",
+			"database_name": "taco-gato-cabra-queijo-pizza",
+			"database_id": "dedc15bf-7dc9-411e-9dab-14aa46f6e5c9",
+			"remote": true
+		}
+	]
 }

@@ -2,7 +2,7 @@
 
 Jogo online multiplayer para 2 a 8 pessoas, com salas por código, cartas especiais, efeitos sonoros, controles por teclado/toque e melhorias de acessibilidade POUR.
 
-Feito por Ana Ferreira. Adaptação digital independente, sem afiliação ao fabricante do jogo original.
+[Feito por Ana Ferreira](https://www.linkedin.com/in/anaferreira015/). Adaptação digital independente, sem afiliação ao fabricante do jogo original.
 
 ## Tecnologias e banco de dados
 
