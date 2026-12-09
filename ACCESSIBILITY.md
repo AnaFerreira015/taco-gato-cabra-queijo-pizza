@@ -41,3 +41,7 @@ Referência: WCAG 2.2, níveis A e AA. Este registro descreve as correções e s
 - A disputa pelo último tapa continua essencial à modalidade atual. Remover o prazo não elimina diferenças de reflexo, tecnologia assistiva ou conexão. Não há modalidade alternativa sem competição por velocidade nesta versão.
 
 Referências: https://www.w3.org/TR/WCAG22/ ; https://www.w3.org/WAI/WCAG22/Understanding/character-key-shortcuts.html ; https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html ; https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html
+
+## Jogadores controlados pelo computador
+
+O botão Adicionar IA é operável por teclado. Cada IA aparece com o rótulo textual Computador. As IAs respeitam a pausa e as regras de gesto e vitória; continuam disputando por reflexos mesmo quando o limite de tempo é desligado. Os tempos de reação variam entre 1,3 e 3,2 segundos, sem modos de dificuldade.

@@ -109,3 +109,13 @@ As salas usam atualizações condicionais por revisão para evitar sobrescritas 
 O anfitrião pode configurar 12, 30, 60 ou 120 segundos para reagir, ou remover o limite. Qualquer jogador pode pausar/retomar para todos. Sair ou remover alguém reinicia a mesa; fechar uma aba não remove automaticamente o jogador. O anfitrião pode remover quem perdeu a conexão.
 
 As salas tornam-se inacessíveis após 24 horas sem ações, mas os registros não são removidos automaticamente. Esta versão não inclui limitação distribuída de requisições ou moderação para grande escala.
+
+## Jogar contra IA
+
+Crie uma sala e use **Adicionar IA** antes de começar. Cada clique adiciona um jogador controlado pelo servidor. São até 8 vagas no total: você e até 7 IAs, ou uma mistura de amigos e IAs. O anfitrião pode removê-las pela lista de jogadores e adicioná-las antes da revanche.
+
+Todas as IAs usam a mesma lógica, com tempos de reação sorteados entre 1,3 e 3,2 segundos. Fazem os gestos especiais e disputam a vitória pelas mesmas regras. Não usam serviços externos, chaves de API ou modelos de linguagem. A pausa também suspende suas ações. O tempo sem limite não elimina a competição por reflexos contra elas.
+
+As ações são processadas nas consultas à sala, com atualização atômica no D1. Mantenha uma sessão humana aberta; sem consultas a partida não avança em segundo plano. A latência pode afetar a disputa. Nenhuma migração adicional é necessária.
+
+Validação da API com IAs (servidor local em execução): `node scripts/test-bots.mjs`.

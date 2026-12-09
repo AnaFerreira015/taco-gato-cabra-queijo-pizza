@@ -10,7 +10,7 @@
     "build": "vinext build",
     "preview": "wrangler dev --config dist/server/wrangler.json --local",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test lib/game.test.ts",
+    "test": "node --experimental-strip-types --test lib/game.test.ts lib/bots.test.ts",
     "db:generate": "drizzle-kit generate",
     "db:local": "wrangler d1 migrations apply DB --local",
     "db:remote": "wrangler d1 migrations apply DB --remote",
