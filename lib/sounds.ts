@@ -5,31 +5,72 @@ export class GameAudio {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
   private enabled = true;
+  private pending: {effect: SoundEffect; time: number} | null = null;
+  private primed = false;
 
   setEnabled(enabled: boolean) {
     this.enabled = enabled;
+    if (!enabled) this.pending = null;
     if (this.context && this.master) {
       this.master.gain.setValueAtTime(enabled ? 0.4 : 0, this.context.currentTime);
     }
   }
 
-  async unlock() {
+  // A ativação precisa começar no próprio evento de toque, antes da chamada à API.
+  unlock() {
     if (!this.enabled) return;
     try {
-      if (!this.context) {
-        this.context = new AudioContext();
-        this.master = this.context.createGain();
-        this.master.gain.value = 0.4;
-        this.master.connect(this.context.destination);
+      if (!this.context || this.context.state === 'closed') {
+        const Audio = window.AudioContext || (window as Window & {webkitAudioContext?: typeof AudioContext}).webkitAudioContext;
+        if (!Audio) return;
+        const ctx = new Audio();
+        const master = ctx.createGain();
+        master.gain.value = 0.4;
+        master.connect(ctx.destination);
+        this.context = ctx;
+        this.master = master;
+        this.primed = false;
+        ctx.onstatechange = () => {
+          if (ctx !== this.context) return;
+          if (ctx.state !== 'running') this.primed = false;
+          else this.flush();
+        };
       }
-      if (this.context.state === 'suspended') await this.context.resume();
-    } catch { /* A indisponibilidade do áudio não deve interromper a partida. */ }
+      const ctx = this.context;
+      // Inclui o estado interrupted do WebKit após interrupções do aparelho.
+      if (ctx.state !== 'running') void ctx.resume().then(() => this.flush()).catch(() => {});
+      if (!this.primed) {
+        const silent = ctx.createBufferSource();
+        silent.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+        silent.connect(ctx.destination);
+        silent.onended = () => silent.disconnect();
+        silent.start();
+        this.primed = ctx.state === 'running';
+      }
+    } catch { /* Uma nova interação permite tentar novamente. */ }
+  }
+
+  resumeIfNeeded() {
+    if (this.context && this.context.state !== 'running' && !document.hidden) this.unlock();
+  }
+
+  private flush() {
+    if (this.context?.state !== 'running') return;
+    const pending = this.pending;
+    this.pending = null;
+    if (pending && performance.now() - pending.time < 750) this.play(pending.effect);
   }
 
   play(effect: SoundEffect) {
+    if (!this.enabled || document.hidden) return;
     const ctx = this.context;
     const master = this.master;
-    if (!this.enabled || !ctx || !master || ctx.state !== 'running') return;
+    if (!ctx || !master) return;
+    if (ctx.state !== 'running') {
+      this.pending = {effect, time: performance.now()};
+      this.unlock();
+      return;
+    }
     const now = ctx.currentTime;
     const tone = (frequency: number, duration: number, offset = 0, end = frequency, type: OscillatorType = 'sine') => {
       const source = ctx.createOscillator();
@@ -76,6 +117,8 @@ export class GameAudio {
   }
 
   close() {
+    this.pending = null;
+    if (this.context) this.context.onstatechange = null;
     void this.context?.close().catch(() => {});
     this.context = null;
     this.master = null;

@@ -57,14 +57,26 @@ export default function Page(){
   const audio=new GameAudio();audioRef.current=audio;
   let enabled=true;try{enabled=localStorage.getItem('taco-sound')!=='off'}catch{}
   setSound(enabled);audio.setEnabled(enabled);
-  const unlock=()=>{void audio.unlock()};window.addEventListener('pointerdown',unlock);window.addEventListener('keydown',unlock);
-  return()=>{window.removeEventListener('pointerdown',unlock);window.removeEventListener('keydown',unlock);audio.close();audioRef.current=null};
+  const unlock=()=>audio.unlock();
+  const resume=()=>audio.resumeIfNeeded();
+  const events=['pointerup','touchend','click','keydown'] as const;
+  for(const event of events)window.addEventListener(event,unlock,{capture:true,passive:true});
+  document.addEventListener('visibilitychange',resume);
+  window.addEventListener('pageshow',resume);
+  window.addEventListener('focus',resume);
+  return()=>{
+   for(const event of events)window.removeEventListener(event,unlock,true);
+   document.removeEventListener('visibilitychange',resume);
+   window.removeEventListener('pageshow',resume);
+   window.removeEventListener('focus',resume);
+   audio.close();audioRef.current=null;
+  };
  },[]);
  useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),200);return()=>clearInterval(t)},[]);
  const screen=!session?'home':!game?'loading':game.phase==='lobby'?'lobby':game.phase==='over'?'over':'playing';
  useEffect(()=>{if(ready&&screen!=='loading'){if(screenRef.current&&screenRef.current!==`${session?.code??''}:${screen}`)headingRef.current?.focus();screenRef.current=`${session?.code??''}:${screen}`}},[screen,ready,session?.code]);
  function savePreference(key:string,value:boolean){try{localStorage.setItem(key,value?'on':'off')}catch{}}
- function toggleSound(){const enabled=!sound;setSound(enabled);savePreference('taco-sound',enabled);const audio=audioRef.current;audio?.setEnabled(enabled);if(enabled)void audio?.unlock().then(()=>audio.play('enable'))}
+ function toggleSound(){const enabled=!sound;setSound(enabled);savePreference('taco-sound',enabled);const audio=audioRef.current;audio?.setEnabled(enabled);if(enabled){audio?.unlock();audio?.play('enable')}}
  function accept(g:Game){
   const previous=gameRef.current;
   if(previous?.code===g.code&&g.revision<previous.revision)return;
@@ -165,6 +177,8 @@ export default function Page(){
  </main>
  <footer><span>FEITO PARA JUNTAR A TURMA. <span aria-hidden="true"><CardMark/></span></span><span>Adaptação digital independente · <a href="https://www.linkedin.com/in/anaferreira015/">Feito por Ana Ferreira</a></span></footer>
  <AccessibleDialog open={rules} onClose={()=>setRules(false)} title="Como jogar" id="rules"><ol><li><strong>Uma carta por vez.</strong> Na sua vez, vire uma carta. A palavra segue a sequência Taco, Gato, Cabra, Queijo, Pizza.</li><li><strong>Combinou? Bata!</strong> Quando carta e palavra forem iguais, todos batem. O último pega a pilha. Tapa fora de hora também leva tudo.</li><li><strong>Especiais mudam tudo.</strong> Gorila, Marmota e Narval exigem selecionar o gesto correspondente antes do tapa. Escolheu errado? Corrija antes de bater.</li><li><strong>Zere e bata primeiro.</strong> Mesmo sem cartas, continue dizendo a palavra na sua vez. Vença sendo o primeiro a bater corretamente sem cartas na mão.</li></ol><div className="rules-note"><strong>Nesta versão online</strong><p>Use Tab para navegar; Enter ou Espaço ativam o botão focado. Todos os comandos também funcionam por toque. Atalhos opcionais ficam em Acessibilidade e só atuam com o foco na mesa.</p><p>O anfitrião escolhe o tempo de reação antes de começar: de 12 a 120 segundos ou sem limite. Qualquer jogador pode pausar e retomar para todos. Ao esgotar o tempo, a primeira pessoa pendente na lista recebe a pilha.</p><p>A ordem dos tapas segue a chegada ao servidor e a conexão influencia o resultado. Sair ou remover alguém reinicia a mesa. Salas expiram após 24 horas sem ações.</p></div><button type="button" className="primary" onClick={()=>setRules(false)}>Entendi. Bora jogar!</button></AccessibleDialog>
- <AccessibleDialog open={preferences} onClose={()=>setPreferences(false)} title="Acessibilidade" id="preferences"><p>Estas preferências valem para este navegador.</p><label className="preference"><input type="checkbox" checked={sound} onChange={toggleSound}/><span>Efeitos sonoros<small>Os sons também têm informações visuais equivalentes.</small></span></label><label className="preference"><input type="checkbox" checked={announcements} onChange={e=>{setAnnouncements(e.target.checked);savePreference('taco-announcements',e.target.checked)}}/><span>Anunciar atualizações ao leitor de tela<small>Inclui carta, palavra, vez, quantidade de cartas e resultado. Não anuncia a contagem a cada segundo.</small></span></label><label className="preference"><input type="checkbox" checked={shortcuts} onChange={e=>{setShortcuts(e.target.checked);savePreference('taco-shortcuts',e.target.checked)}}/><span>Atalhos rápidos na mesa<small>Enter para virar, Espaço para bater, 1 para Gorila, 2 para Marmota e 3 para Narval. Só funcionam quando a própria mesa está focada.</small></span></label><div className="rules-note"><strong>Mais tempo e pausas</strong><p>Peça ao anfitrião para escolher até 120 segundos ou “Sem limite” antes da partida. Durante o jogo, qualquer pessoa pode usar “Pausar partida” e “Retomar partida”. A competição pelo último tapa continua sendo parte do jogo.</p><p>Você pode ampliar a página pelo navegador. O jogo respeita a preferência do sistema para reduzir movimentos.</p></div><button type="button" className="primary" onClick={()=>setPreferences(false)}>Concluir</button></AccessibleDialog>
+ <AccessibleDialog open={preferences} onClose={()=>setPreferences(false)} title="Acessibilidade" id="preferences"><p>Estas preferências valem para este navegador.</p><label className="preference"><input type="checkbox" checked={sound} onChange={toggleSound}/><span>Efeitos sonoros<small>Os sons também têm informações visuais equivalentes.</small></span></label>
+ <button className="secondary" type="button" disabled={!sound} onClick={()=>{audioRef.current?.unlock();audioRef.current?.play('enable')}}>Testar som</button>
+ <label className="preference"><input type="checkbox" checked={announcements} onChange={e=>{setAnnouncements(e.target.checked);savePreference('taco-announcements',e.target.checked)}}/><span>Anunciar atualizações ao leitor de tela<small>Inclui carta, palavra, vez, quantidade de cartas e resultado. Não anuncia a contagem a cada segundo.</small></span></label><label className="preference"><input type="checkbox" checked={shortcuts} onChange={e=>{setShortcuts(e.target.checked);savePreference('taco-shortcuts',e.target.checked)}}/><span>Atalhos rápidos na mesa<small>Enter para virar, Espaço para bater, 1 para Gorila, 2 para Marmota e 3 para Narval. Só funcionam quando a própria mesa está focada.</small></span></label><div className="rules-note"><strong>Mais tempo e pausas</strong><p>Peça ao anfitrião para escolher até 120 segundos ou “Sem limite” antes da partida. Durante o jogo, qualquer pessoa pode usar “Pausar partida” e “Retomar partida”. A competição pelo último tapa continua sendo parte do jogo.</p><p>Você pode ampliar a página pelo navegador. O jogo respeita a preferência do sistema para reduzir movimentos.</p></div><button type="button" className="primary" onClick={()=>setPreferences(false)}>Concluir</button></AccessibleDialog>
  </>;
 }
