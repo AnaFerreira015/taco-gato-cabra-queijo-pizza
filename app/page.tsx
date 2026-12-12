@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useRef,useState,type KeyboardEvent} from 'react';
-import {Check,Copy,Hand,HelpCircle,LogOut,Plus,Users,Volume2,VolumeX,X,Zap,Accessibility,Pause,Play} from 'lucide-react';
+import {Sun,Moon,Monitor,ChevronDown,Check,Copy,Hand,HelpCircle,LogOut,Plus,Users,Volume2,VolumeX,X,Zap,Accessibility,Pause,Play} from 'lucide-react';
 import {CardMark} from '../components/card-mark';
 import {GameAudio} from '../lib/sounds';
 import {AccessibleDialog} from '../components/accessible-dialog';
@@ -22,7 +22,26 @@ function summary(g:Game,id:string){
  return `${pause} ${card} ${g.message} ${turn} ${g.pile.length} cartas na pilha. Você tem ${me?.count??0} cartas.`;
 }
 export default function Page(){
+ const [theme,setTheme]=useState('system');
+ const [showPlayers,setShowPlayers]=useState(false);
+ useEffect(()=>{
+  const sync=(value:string|null)=>setTheme(value==='dark'||value==='light'?value:'system');
+  try{sync(localStorage.getItem('taco-theme'))}catch{}
+  const onStorage=(e:StorageEvent)=>{if(e.key==='taco-theme'||e.key===null)sync(e.newValue)};
+  window.addEventListener('storage',onStorage);
+  return()=>window.removeEventListener('storage',onStorage);
+ },[]);
  const [ready,setReady]=useState(false),[name,setName]=useState(''),[code,setCode]=useState('');
+ useEffect(()=>{
+  if(!ready)return;
+  const media=window.matchMedia('(prefers-color-scheme: dark)');
+  const apply=()=>{document.documentElement.dataset.theme=theme==='system'?(media.matches?'dark':'light'):theme};
+  apply();
+  if(theme==='system'){
+   media.addEventListener('change',apply);
+   return()=>media.removeEventListener('change',apply);
+  }
+ },[theme,ready]);
  const [session,setSession]=useState<Session|null>(null),[game,setGame]=useState<Game|null>(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[nameError,setNameError]=useState(''),[codeError,setCodeError]=useState('');
  const [rules,setRules]=useState(false),[preferences,setPreferences]=useState(false),[sound,setSound]=useState(true),[shortcuts,setShortcuts]=useState(false);
@@ -102,10 +121,18 @@ export default function Page(){
   if(e.code==='Enter'){e.preventDefault();if(!flipBlocked)void call('flip')}
   if(['Digit1','Digit2','Digit3'].includes(e.code)){e.preventDefault();if(!gestureBlocked)void call('gesture',specials[Number(e.code.slice(-1))-1])}
  }
+ useEffect(()=>{if(screen!=='playing')setShowPlayers(false);else if(matchMedia('(max-width:760px), (max-height:500px) and (max-width:940px)').matches)boardRef.current?.closest('.table-wrap')?.scrollIntoView({block:'start'})},[screen]);
  const timeLabel=(game?.reactionSeconds??12)===0?'Sem limite':`${game?.reactionSeconds??12} segundos`;
  return <>
  <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
- <header className="topbar"><a className="brand" href="/" aria-label="Taco Gato Cabra Queijo Pizza, início"><span className="brand-icon" aria-hidden="true"><CardMark/></span><span className="brand-name">Taco Gato Cabra<span className="brand-sub">Queijo Pizza</span></span></a><nav className="header-right" aria-label="Ajuda e preferências"><span className="edition">O JOGO DA TURMA</span><button type="button" className="icon-btn" disabled={!ready} aria-label="Efeitos sonoros" aria-pressed={sound} title={sound?'Desativar efeitos sonoros':'Ativar efeitos sonoros'} onClick={toggleSound}>{sound?<Volume2 size={20} aria-hidden="true"/>:<VolumeX size={20} aria-hidden="true"/>}</button><button type="button" className="help-btn" disabled={!ready} onClick={()=>setPreferences(true)}><Accessibility size={19} aria-hidden="true"/> Acessibilidade</button><button type="button" className="help-btn" disabled={!ready} onClick={()=>setRules(true)}><HelpCircle size={18} aria-hidden="true"/> Como jogar</button></nav></header>
+ <header className="topbar"><a className="brand" href="/" aria-label="Taco Gato Cabra Queijo Pizza, início"><span className="brand-icon" aria-hidden="true"><CardMark/></span><span className="brand-name">Taco Gato Cabra<span className="brand-sub">Queijo Pizza</span></span></a><nav className="header-right" aria-label="Ajuda e preferências"><span className="edition">O JOGO DA TURMA</span>
+ <label className="theme-picker">
+  <span>Tema</span>
+  {theme==='system'?<Monitor aria-hidden="true" size={18}/>:theme==='dark'?<Moon aria-hidden="true" size={18}/>:<Sun aria-hidden="true" size={18}/>}
+  <select disabled={!ready} value={theme} onChange={e=>{setTheme(e.target.value);try{localStorage.setItem('taco-theme',e.target.value)}catch{}}}>
+   <option value="system">Seguir o sistema</option><option value="light">Claro</option><option value="dark">Escuro</option>
+  </select>
+ </label><button type="button" className="icon-btn" disabled={!ready} aria-label="Efeitos sonoros" aria-pressed={sound} title={sound?'Desativar efeitos sonoros':'Ativar efeitos sonoros'} onClick={toggleSound}>{sound?<Volume2 size={20} aria-hidden="true"/>:<VolumeX size={20} aria-hidden="true"/>}</button><button type="button" className="help-btn" disabled={!ready} onClick={()=>setPreferences(true)}><Accessibility size={19} aria-hidden="true"/> <span>Acessibilidade</span></button><button type="button" className="help-btn" disabled={!ready} onClick={()=>setRules(true)}><HelpCircle size={18} aria-hidden="true"/> <span>Como jogar</span></button></nav></header>
  <main id="conteudo" tabIndex={-1}>
  <div className="sr-only" role="status" aria-live={announcements?'polite':'off'} aria-atomic="true">{status}</div>
  {!session?<>
@@ -116,7 +143,9 @@ export default function Page(){
  <div className="room-heading"><div><span className="mini-label">{game.phase==='lobby'?'REÚNA SUA TURMA':'REFLEXOS EM JOGO'}</span><h1 id="screen-title" ref={headingRef} tabIndex={-1}>{game.phase==='lobby'?'Tem lugar na mesa.':game.phase==='over'?'Temos um vencedor!':'Olho na carta!'}</h1></div><div className="room-actions"><div className="room-code"><span>Sala <strong>{game.code}</strong></span><button type="button" className="icon-btn" onClick={copy} aria-label={`Copiar convite da sala ${game.code}`}>{copied?<Check size={18} aria-hidden="true"/>:<Copy size={18} aria-hidden="true"/>}</button></div><button type="button" className="icon-btn" aria-label="Sair da sala" onClick={()=>{if(game.phase==='lobby'||game.phase==='over'||confirm('Sair encerra a partida atual para todos. Deseja sair?'))void call('leave')}}><LogOut size={20} aria-hidden="true"/></button></div></div>
  {copied&&<p className="copy-feedback">Convite copiado. Envie o link para seus amigos.</p>}
  {!online&&<p role="status" className="connection">Reconectando… Aguarde antes de jogar.</p>}
- <div className="game-layout"><aside className="players" aria-labelledby="players-title"><div className="players-title"><h2 id="players-title">Na mesa</h2><span>{game.players.length}/8</span></div><ul className="player-list">{game.players.map((p,i)=><li className={'player '+(game.phase==='play'&&game.turn===i?'active':'')} key={p.id}><div className={'avatar color-'+i} aria-hidden="true">{p.name.slice(0,1).toUpperCase()}</div><div className="player-name"><strong>{p.name}{p.bot&&<span className="bot-label">Computador</span>}{p.id===session.id?' (você)':''}</strong><small>{game.phase==='lobby'?(p.id===game.host?'Anfitrião':'Pronto para jogar'):`${p.count} cartas${game.slaps.includes(p.id)?' · Bateu!':''}`}</small>{game.phase==='play'&&game.turn===i&&<span className="turn-label">{p.id===session.id?'Sua vez de jogar':'Vez deste jogador'}</span>}</div>{host&&p.id!==session.id?<button type="button" className="remove" aria-label={`Remover ${p.name}`} onClick={()=>{if(confirm(`Remover ${p.name}? A partida será reiniciada.`))void call('remove',p.id)}}><X size={18} aria-hidden="true"/></button>:p.id===game.host?<span className="host-badge" role="img" aria-label="Anfitrião">♛</span>:null}</li>)}</ul>{game.phase==='lobby'&&game.players.length<8&&<button type="button" className="invite" onClick={copy}><Plus size={20} aria-hidden="true"/>{copied?'Link copiado!':'Convidar amigos'}</button>}{host&&['lobby','over'].includes(game.phase)&&<div className="bot-controls"><button type="button" className="invite" aria-disabled={busy||game.players.length>=8} onClick={()=>{if(!busy&&game.players.length<8)void call('addBot')}}><Plus size={20} aria-hidden="true"/>Adicionar IA</button><p>Adicione até 7 IAs. Todas jogam do mesmo jeito, com tempos de reação variados. Humanos e IAs compartilham as 8 vagas.</p></div>}<p className="room-note">Sala por convite · Sem cadastro<br/>O link é a chave para entrar.</p></aside>
+ <div className={screen==='playing'?'game-layout in-match':'game-layout'}>
+ {screen==='playing'&&<button className="players-toggle" type="button" aria-expanded={showPlayers} aria-controls="roster" onClick={()=>setShowPlayers(v=>!v)}><Users size={18} aria-hidden="true"/>{game.players.length} jogadores · Você: {me?.count} cartas<ChevronDown size={18} aria-hidden="true"/></button>}
+ <aside id="roster" className={showPlayers?'players expanded':'players'} aria-labelledby="players-title"><div className="players-title"><h2 id="players-title">Na mesa</h2><span>{game.players.length}/8</span></div><ul className="player-list">{game.players.map((p,i)=><li className={'player '+(game.phase==='play'&&game.turn===i?'active':'')} key={p.id}><div className={'avatar color-'+i} aria-hidden="true">{p.name.slice(0,1).toUpperCase()}</div><div className="player-name"><strong>{p.name}{p.bot&&<span className="bot-label">Computador</span>}{p.id===session.id?' (você)':''}</strong><small>{game.phase==='lobby'?(p.id===game.host?'Anfitrião':'Pronto para jogar'):`${p.count} cartas${game.slaps.includes(p.id)?' · Bateu!':''}`}</small>{game.phase==='play'&&game.turn===i&&<span className="turn-label">{p.id===session.id?'Sua vez de jogar':'Vez deste jogador'}</span>}</div>{host&&p.id!==session.id?<button type="button" className="remove" aria-label={`Remover ${p.name}`} onClick={()=>{if(confirm(`Remover ${p.name}? A partida será reiniciada.`))void call('remove',p.id)}}><X size={18} aria-hidden="true"/></button>:p.id===game.host?<span className="host-badge" role="img" aria-label="Anfitrião">♛</span>:null}</li>)}</ul>{game.phase==='lobby'&&game.players.length<8&&<button type="button" className="invite" onClick={copy}><Plus size={20} aria-hidden="true"/>{copied?'Link copiado!':'Convidar amigos'}</button>}{host&&['lobby','over'].includes(game.phase)&&<div className="bot-controls"><button type="button" className="invite" aria-disabled={busy||game.players.length>=8} onClick={()=>{if(!busy&&game.players.length<8)void call('addBot')}}><Plus size={20} aria-hidden="true"/>Adicionar IA</button><p>Adicione até 7 IAs. Todas jogam do mesmo jeito, com tempos de reação variados. Humanos e IAs compartilham as 8 vagas.</p></div>}<p className="room-note">Sala por convite · Sem cadastro<br/>O link é a chave para entrar.</p></aside>
  <div className="table-wrap">
  {['lobby','over'].includes(game.phase)&&<div className="room-settings"><label htmlFor={host?"reaction-time":undefined}>Tempo para reagir</label>{host?<select id="reaction-time" value={game.reactionSeconds??12} aria-disabled={busy} aria-describedby="time-help" onChange={e=>{if(!busy)void call('configure',e.target.value)}}><option value="12">12 segundos</option><option value="30">30 segundos</option><option value="60">60 segundos</option><option value="120">120 segundos</option><option value="0">Sem limite</option></select>:<p id="reaction-time">{timeLabel} · Definido pelo anfitrião.</p>}<p id="time-help">Combine o tempo com a turma antes de começar. Sem limite evita a penalidade por tempo, mas a regra do último tapa continua.</p></div>}
  {game.phase==='lobby'?<div className="lobby-table"><div className="mini-fan" aria-hidden="true">{['Taco','Gato','Queijo'].map(w=><PlayingCard small kind={w} key={w}/>)}</div><h2>{game.players.length<2?'A diversão vem em turma.':'Todo mundo pronto?'}</h2><p>{game.players.length<2?'Convide amigos ou adicione uma IA para jogar agora.':host?'Quando a turma chegar, é só começar.':'O anfitrião vai iniciar a partida.'}</p>{host&&<button type="button" className="primary start" disabled={busy||game.players.length<2} onClick={()=>call('start')}>Começar partida <Zap size={19} aria-hidden="true"/></button>}<span className="lobby-note">2 a 8 jogadores, incluindo IA · Celular ou computador</span></div>:game.phase==='over'?<div className="lobby-table"><div className="trophy" aria-hidden="true">🏆</div><span className="mini-label">PRIMEIRO TAPA, ZERO CARTAS</span><h2>{game.players.find(p=>p.id===game.winner)?.name} venceu!</h2><p>Uma revanche resolve tudo. Ou quase.</p>{host?<button type="button" className="primary start" onClick={()=>call('start')} disabled={busy}>Jogar novamente</button>:<p>Aguarde o anfitrião iniciar a revanche.</p>}</div>:<>

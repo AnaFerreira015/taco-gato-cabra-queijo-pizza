@@ -45,3 +45,7 @@ Referências: https://www.w3.org/TR/WCAG22/ ; https://www.w3.org/WAI/WCAG22/Unde
 ## Jogadores controlados pelo computador
 
 O botão Adicionar IA é operável por teclado. Cada IA aparece com o rótulo textual Computador. As IAs respeitam a pausa e as regras de gesto e vitória; continuam disputando por reflexos mesmo quando o limite de tempo é desligado. Os tempos de reação variam entre 1,3 e 3,2 segundos, sem modos de dificuldade.
+
+## Tema e telas pequenas
+
+O seletor Tema no cabeçalho permite escolher “Seguir o sistema”, “Claro” ou “Escuro”. A primeira opção acompanha o tema do dispositivo. A escolha fica no navegador e pode ser alterada durante a partida. Em telas pequenas, a lista de jogadores pode ser expandida e recolhida pelo botão que informa a quantidade de participantes e de cartas do usuário. A partida mantém os controles de gesto e de ação próximos à carta central.
