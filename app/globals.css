@@ -225,3 +225,14 @@ button:disabled:not(.icon-btn,.help-btn){background:#e0e3dc;color:#535c4b;border
  .game-message,.gesture-help,.keyboard-help{line-height:1.4}
  .center-card .playing-card,.center-card .card-back{width:min(100%,clamp(135px,21svh,166px))}
 }
+
+@media(max-width:940px){
+ .header-right .sound-settings{border-radius:12px;padding-inline:8px;min-width:0;max-width:100%}
+ .header-right .sound-settings span{position:static;clip-path:none;width:auto;height:auto;overflow:visible}
+}
+@media(max-width:590px){
+ .header-right{width:100%;justify-content:center;gap:6px}
+ .theme-picker{flex-basis:100%;justify-content:center;margin:0}
+ .theme-picker select{flex:1;max-width:15rem}
+ .header-right .sound-settings{flex:1;max-width:15rem}
+}
